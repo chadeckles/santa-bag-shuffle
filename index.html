@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7e1d26">
   <title>Santa Bag Shuffle</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="santa-red.css?v=two-boxes">
+  <link rel="stylesheet" href="santa-red.css?v=youtube">
 </head>
 <body>
   <div class="page">
@@ -37,7 +37,7 @@
         </div>
 
         <section class="how-grid" aria-label="How to play">
-          <article class="how-card"><span class="step-number">01</span><div class="step-icon">♫</div><h3>Pass the bag</h3><p>Play your music separately and pass the Santa bag until it stops.</p></article>
+          <article class="how-card"><span class="step-number">01</span><div class="step-icon">♫</div><h3>Pass the bag</h3><p>Start your YouTube video here and pass until the game pauses it.</p></article>
           <article class="how-card"><span class="step-number">02</span><div class="step-icon">✳</div><h3>Draw a virtual card</h3><p>When the music stops, answer a challenge from the app.</p></article>
           <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Choose a prize box</h3><p>Get it right? Draw a box. Win up to two before the bag is empty!</p></article>
         </section>
@@ -46,7 +46,7 @@
           <section class="game-panel" id="game-panel" aria-labelledby="game-title">
             <div class="panel-top"><div><div class="eyebrow">THE MAIN EVENT</div><h2 id="game-title">Game time <span>✦</span></h2></div><span class="live-pill" id="phase-label">GET READY</span></div>
             <div id="setup">
-              <p class="panel-description">Add your players and prize boxes. Play your Christmas music separately.</p>
+              <p class="panel-description">Add your players, prize boxes, and a YouTube music video.</p>
               <div class="deck-preview"><div class="deck-back" aria-hidden="true">✳</div><div><div class="eyebrow">YOUR VIRTUAL DECK</div><strong>Three kinds of Christmas cheer</strong><p>Pick Three, multiple-choice trivia, and fill in the blank rotate as you draw. Questions live here, not in the boxes!</p></div></div>
               <label for="players">WHO'S PLAYING? <span>One name per line</span></label>
               <textarea id="players" rows="5" placeholder="Add player names here, one per line&#10;For example:&#10;Holly&#10;Nick"></textarea>
@@ -54,7 +54,9 @@
               <label for="box-count">HOW MANY PRIZE BOXES?</label>
               <input id="box-count" type="number" min="1" step="1" placeholder="For example: 12">
               <div class="field-help">Use the actual number in the bag (at most two per player). Some players may not win a box.</div>
-              <div class="notice">Play your music outside the app. Use a hot-potato video with built-in stops, or have someone pause the music for each turn.</div>
+              <label for="youtube-url">YOUTUBE MUSIC VIDEO LINK</label>
+              <input id="youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url">
+              <div class="field-help">Choose a regular music video without built-in stops. YouTube ads, availability, and embedding restrictions may affect playback.</div>
               <p class="error" id="setup-error" role="alert"></p>
               <button class="button button-primary full" id="start-game">LET'S PLAY <span>→</span></button>
             </div>
@@ -62,8 +64,11 @@
               <div class="progress-label"><span>BOXES WON</span><strong id="progress-text"></strong></div>
               <div class="progress"><div id="progress-bar"></div></div>
               <div id="round-area">
-                <div class="round-heading"><span class="round-badge" id="round-badge">READY WHEN YOU ARE</span><h3 id="round-title">Let's get this bag moving.</h3><p id="round-description">Play your music separately and pass the bag. When it stops, tap the button below.</p></div>
-                <button class="button button-primary full" id="music-stopped">THE MUSIC STOPPED! <span>→</span></button>
+                <div class="round-heading"><span class="round-badge" id="round-badge">LOADING VIDEO</span><h3 id="round-title">Let's get this bag moving.</h3><p id="round-description">Loading the YouTube player...</p></div>
+                <div class="youtube-frame"><div id="youtube-player"></div></div>
+                <p class="field-help">Keep the player visible and use a video without its own pauses. The game cannot detect silence inside a video.</p>
+                <button class="button button-primary full" id="start-round" disabled>START THE MUSIC <span>♫</span></button>
+                <button class="button button-outline full" id="music-stopped" hidden>STOP EARLY <span>■</span></button>
                 <div id="choose-player" hidden>
                   <label for="current-player">WHO HAS THE BAG?</label>
                   <select id="current-player"></select>
@@ -97,17 +102,17 @@
           <h2 id="faq-title">Game rules &amp; FAQ<span class="red">.</span></h2>
           <p class="faq-intro">The short version: pass the bag, draw a virtual card, and keep the mystery going until the bag is empty.</p>
           <details open><summary>What do we need to play?</summary><div><p>Gather your players, a Santa bag, numbered mini boxes and matching wrapped gifts, and a music playlist or audio files. Enter the number of boxes in setup; it cannot exceed twice the number of players. The boxes contain prize numbers, not questions.</p></div></details>
-          <details open><summary>How does a turn work?</summary><div><ol><li>Players with fewer than two boxes pass the Santa bag while music plays separately. When the music stops, stop passing and tap "The music stopped!" in the game.</li><li>Select the player holding the bag and draw a card from the app's virtual deck. Leave the prize boxes in the bag for now.</li><li>Answer the question, reveal the answer or guidance, and mark the result.</li><li>If correct, the player selects a mini box and keeps it closed. They stay in the circle after their first box and leave after their second. If incorrect, they stay in the game.</li><li>Resume the music and repeat until all boxes are gone. Open the boxes together, find the gifts with matching numbers, and unwrap!</li></ol><p>Players may win a second box before others win their first; a box for every player is not guaranteed.</p></div></details>
+          <details open><summary>How does a turn work?</summary><div><ol><li>Players with fewer than two boxes pass the Santa bag while the embedded YouTube video plays. The game pauses it at a random time; stop passing when the music stops.</li><li>Select the player holding the bag and draw a card from the app's virtual deck. Leave the prize boxes in the bag for now.</li><li>Answer the question, reveal the answer or guidance, and mark the result.</li><li>If correct, the player selects a mini box and keeps it closed. They stay in the circle after their first box and leave after their second. If incorrect, they stay in the game.</li><li>Start the music again and repeat until all boxes are gone. Open the boxes together, find the gifts with matching numbers, and unwrap!</li></ol><p>Players may win a second box before others win their first; a box for every player is not guaranteed.</p></div></details>
           <details><summary>What kinds of virtual cards are there?</summary><div><p><strong>Pick Three:</strong> Name three different things that fit the prompt before the 15-second timer runs out. The examples on the answer side are suggestions; other reasonable answers count.</p><p><strong>Multiple-choice trivia:</strong> Choose one of four answers. <strong>Fill in the blank:</strong> Supply the missing word or phrase. The timer is 15 seconds for these cards too; the group decides how strictly to use it.</p><p>The app rotates categories as cards are drawn, including replacement cards. Questions are shuffled within each category and do not repeat until the whole deck has been used.</p></div></details>
           <details><summary>Who judges answers? Can someone replace a question?</summary><div><p>The group decides together. Reveal the answer only after the attempt; accept reasonable Pick Three answers even if they aren't listed. Each player may replace one question before its answer is revealed. The replacement is the next card in the rotation and gets a fresh timer.</p></div></details>
           <details><summary>What if someone keeps missing questions?</summary><div><p>They stay in the passing circle and get more chances while boxes remain. The group can agree to offer a hint or extra time to keep things fun.</p></div></details>
-          <details><summary>How does the music work?</summary><div><p>Play your music outside the app, using any playlist or a hot-potato video with built-in stops. If your music doesn't stop on its own, have someone pause it during each round. When it stops, stop passing and tap "The music stopped!" The game does not play, pause, or signal the music.</p></div></details>
+          <details><summary>How does the music work?</summary><div><p>Paste a YouTube video link at setup. Tap Start the Music for each round; after playback begins, the game pauses the video at a random time between 8 and 20 seconds. Choose a regular video without built-in stops: the game cannot detect silence inside it. If the video ends before the random stop, the round ends.</p><p>YouTube controls the video, ads, and availability. Some videos cannot be embedded or may require sign-in; use another video if needed. If playback is blocked, try pressing play in the YouTube player. Keep the game visible so the timer can run reliably.</p></div></details>
           <details><summary>Is there a formal gift swap?</summary><div><p>No. After everyone reveals their gift, any swapping is informal and up to the players.</p></div></details>
         </section>
       </div>
     </main>
     <footer><span>✳ &nbsp; SANTA BAG SHUFFLE</span><span>MADE FOR MAKING MERRY &nbsp; ✦</span></footer>
   </div>
-  <script type="module" src="app.js?v=adult-deck"></script>
+  <script type="module" src="app.js?v=youtube"></script>
 </body>
 </html>

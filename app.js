@@ -1,5 +1,6 @@
 import { questions } from "./questions.js?v=adult-deck";
 import { makeDeck, parsePlayers } from "./game.js";
+import { loadYouTubeApi, youtubeVideoId, randomStopDelay } from "./youtube.js";
 
 const $ = id => document.getElementById(id);
 let players = [];
@@ -8,6 +9,11 @@ let currentPlayer;
 let countdownInterval;
 let roundState = "setup";
 let totalBoxes = 0;
+let youtubePlayer;
+let playerGeneration = 0;
+let stopTimeout;
+let pauseTimeout;
+let playerReadyTimeout;
 
 function show(id, visible) {
   $(id).hidden = !visible;
@@ -101,13 +107,80 @@ function readyNextRound(won) {
   $("round-badge").textContent = won ? "BOX EARNED!" : "KEEP PLAYING";
   $("round-title").textContent = won ? `${currentPlayer.name}, choose a box!` : "There's always the next round.";
   $("round-description").textContent = won
-    ? `Draw a prize box and keep it closed. ${currentPlayer.boxes === 2 ? "You have two boxes, so leave the passing circle." : "Stay in the circle; you can win one more."} Resume your music and pass the bag.`
-    : "Leave the prize boxes in the bag. Stay in the circle, resume your music, and try again later.";
-  show("music-stopped", true);
+    ? `Draw a prize box and keep it closed. ${currentPlayer.boxes === 2 ? "You have two boxes, so leave the passing circle." : "Stay in the circle; you can win one more."} Start the music for the next round.`
+    : "Leave the prize boxes in the bag. Stay in the circle and try again later. Start the music for the next round.";
+  show("start-round", true);
   setError();
 }
 
-$("start-game").addEventListener("click", () => {
+function musicStopped() {
+  if (!["playing", "starting", "pausing"].includes(roundState)) return;
+  clearTimeout(stopTimeout);
+  clearTimeout(pauseTimeout);
+  roundState = "selecting";
+  $("phase-label").textContent = "MUSIC STOPPED";
+  $("round-badge").textContent = "THE MUSIC STOPPED!";
+  $("round-title").textContent = "Who's holding the bag?";
+  $("round-description").textContent = "Select the player holding the bag, then draw a challenge card. Leave the prize boxes in the bag for now.";
+  show("start-round", false);
+  show("music-stopped", false);
+  show("choose-player", true);
+  populatePlayers();
+  setError();
+}
+
+function pauseForRound() {
+  if (roundState !== "playing") return;
+  clearTimeout(stopTimeout);
+  roundState = "pausing";
+  pauseTimeout = setTimeout(() => {
+    if (roundState !== "pausing") return;
+    roundState = "playing";
+    setError("YouTube did not confirm the pause. Use the player controls to pause the video, then try again.");
+  }, 3000);
+  youtubePlayer.pauseVideo();
+}
+
+function playerStateChanged(state) {
+  if (state === 1) {
+    if (["ready", "starting", "playing"].includes(roundState)) {
+      roundState = "playing";
+      clearTimeout(stopTimeout);
+      clearTimeout(pauseTimeout);
+      $("phase-label").textContent = "PASS THE BAG";
+      $("round-badge").textContent = "MUSIC IS PLAYING";
+      $("round-title").textContent = "Pass that Santa bag!";
+      $("round-description").textContent = "Keep passing until the game pauses the music. Nobody knows when!";
+      show("start-round", false);
+      show("music-stopped", true);
+      setError();
+      stopTimeout = setTimeout(pauseForRound, randomStopDelay());
+    } else {
+      youtubePlayer.pauseVideo();
+    }
+  } else if (state === 3 && roundState === "playing") {
+    clearTimeout(stopTimeout);
+    $("round-description").textContent = "The video is buffering. Resume passing when the music plays.";
+  } else if ((state === 2 || state === 0) && ["playing", "starting", "pausing"].includes(roundState)) {
+    musicStopped();
+  }
+}
+
+function playerFailed(message) {
+  clearTimeout(stopTimeout);
+  clearTimeout(pauseTimeout);
+  clearTimeout(playerReadyTimeout);
+  roundState = "player-error";
+  $("start-round").disabled = true;
+  show("music-stopped", false);
+  $("phase-label").textContent = "VIDEO UNAVAILABLE";
+  $("round-badge").textContent = "VIDEO UNAVAILABLE";
+  $("round-title").textContent = "Let's try another video.";
+  $("round-description").textContent = "Start a new game and choose an embeddable YouTube video.";
+  setError(message);
+}
+
+$("start-game").addEventListener("click", async () => {
   const names = parsePlayers($("players").value);
   if (!names.length) {
     $("setup-error").textContent = "Add at least one player to start.";
@@ -122,29 +195,82 @@ $("start-game").addEventListener("click", () => {
     $("setup-error").textContent = `Enter a whole number of prize boxes from 1 to ${names.length * 2}.`;
     return;
   }
+  let videoId;
+  try {
+    videoId = youtubeVideoId($("youtube-url").value);
+  } catch (error) {
+    $("setup-error").textContent = error.message;
+    return;
+  }
   $("setup-error").textContent = "";
   players = names.map(name => ({ name, boxes: 0, swapped: false }));
   totalBoxes = boxes;
   deck = makeDeck(questions);
   updatePlayers();
-  roundState = "ready";
-  $("phase-label").textContent = "READY TO PLAY";
+  roundState = "loading";
+  $("phase-label").textContent = "LOADING VIDEO";
   show("setup", false);
   show("play", true);
+  $("start-round").disabled = true;
+  const generation = ++playerGeneration;
+  try {
+    const YT = await loadYouTubeApi();
+    if (generation !== playerGeneration) return;
+    youtubePlayer = new YT.Player("youtube-player", {
+      videoId,
+      playerVars: { playsinline: 1, origin: window.location.origin },
+      events: {
+        onReady: () => {
+          if (generation !== playerGeneration) return;
+          clearTimeout(playerReadyTimeout);
+          roundState = "ready";
+          $("start-round").disabled = false;
+          $("phase-label").textContent = "READY TO PLAY";
+          $("round-badge").textContent = "READY WHEN YOU ARE";
+          $("round-description").textContent = "Start the music and pass the bag. The game will pause it at a surprise moment.";
+        },
+        onStateChange: event => {
+          if (generation === playerGeneration) playerStateChanged(event.data);
+        },
+        onError: event => {
+          if (generation === playerGeneration) playerFailed(`YouTube could not play this video (error ${event.data}). It may be unavailable or embedding may be disabled.`);
+        },
+        onAutoplayBlocked: () => {
+          if (generation !== playerGeneration || roundState !== "starting") return;
+          clearTimeout(stopTimeout);
+          roundState = "ready";
+          $("phase-label").textContent = "READY TO PLAY";
+          show("start-round", true);
+          show("music-stopped", false);
+          setError("Your browser blocked playback. Press play in the YouTube player to start the round.");
+        }
+      }
+    });
+    playerReadyTimeout = setTimeout(() => {
+      if (generation === playerGeneration && roundState === "loading") playerFailed("The YouTube player did not load. Check your connection and try again.");
+    }, 15000);
+  } catch (error) {
+    if (generation === playerGeneration) playerFailed(error.message);
+  }
 });
 
-$("music-stopped").addEventListener("click", () => {
+$("start-round").addEventListener("click", () => {
   if (roundState !== "ready") return;
-  roundState = "selecting";
-  $("phase-label").textContent = "MUSIC STOPPED";
-  $("round-badge").textContent = "THE MUSIC STOPPED!";
-  $("round-title").textContent = "Who's holding the bag?";
-  $("round-description").textContent = "Select the player holding the bag, then draw a challenge card. Leave the prize boxes in the bag for now.";
-  show("music-stopped", false);
-  show("choose-player", true);
-  populatePlayers();
+  roundState = "starting";
+  $("phase-label").textContent = "STARTING MUSIC";
+  $("round-description").textContent = "Starting YouTube. Begin passing when the music plays.";
+  show("start-round", false);
   setError();
+  stopTimeout = setTimeout(() => {
+    if (roundState !== "starting") return;
+    roundState = "ready";
+    $("phase-label").textContent = "READY TO PLAY";
+    show("start-round", true);
+    setError("YouTube has not started playback. Try the play control in the video, or start a new game with another video.");
+  }, 15000);
+  youtubePlayer.playVideo();
 });
+$("music-stopped").addEventListener("click", pauseForRound);
 
 $("draw-question").addEventListener("click", () => {
   if (roundState !== "selecting") return;
@@ -183,6 +309,17 @@ $("incorrect").addEventListener("click", () => {
 });
 $("reset-game").addEventListener("click", () => {
   if (!confirm("Start a new game? Current player progress will be lost.")) return;
+  playerGeneration++;
+  clearTimeout(stopTimeout);
+  clearTimeout(pauseTimeout);
+  clearTimeout(playerReadyTimeout);
+  if (youtubePlayer) {
+    youtubePlayer.destroy();
+    youtubePlayer = undefined;
+    const target = document.createElement("div");
+    target.id = "youtube-player";
+    document.querySelector(".youtube-frame").replaceChildren(target);
+  }
   clearInterval(countdownInterval);
   players = [];
   currentPlayer = undefined;
@@ -196,10 +333,12 @@ $("reset-game").addEventListener("click", () => {
   show("finish", false);
   show("question-card", false);
   show("choose-player", false);
-  show("music-stopped", true);
+  show("music-stopped", false);
+  show("start-round", true);
+  $("start-round").disabled = true;
   $("phase-label").textContent = "GET READY";
   $("round-badge").textContent = "READY WHEN YOU ARE";
   $("round-title").textContent = "Let's get this bag moving.";
-  $("round-description").textContent = "Play your music separately and pass the bag. When it stops, tap the button below.";
+  $("round-description").textContent = "Loading the YouTube player...";
   setError();
 });

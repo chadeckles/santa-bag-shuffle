@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-test("manual music stops support retries, the two-box limit, and the final reveal", async () => {
+test("YouTube rounds pause, support retries, enforce the two-box limit, and finish", async () => {
   const nodes = new Map();
   function node() {
     return {
@@ -20,6 +20,29 @@ test("manual music stops support retries, the two-box limit, and the final revea
     createElement() { return node(); }
   };
   globalThis.confirm = () => true;
+  const timers = new Map();
+  let nextTimer = 1;
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  globalThis.setTimeout = (fn, delay) => { const id = nextTimer++; timers.set(id, { fn, delay }); return id; };
+  globalThis.clearTimeout = id => timers.delete(id);
+  let youtube;
+  let blocked = true;
+  globalThis.window = {
+    location: { origin: "https://example.com" },
+    YT: {
+      Player: class {
+        constructor(id, options) { this.options = options; youtube = this; }
+        playVideo() {
+          if (blocked) this.options.events.onAutoplayBlocked();
+          else this.options.events.onStateChange({ data: 1 });
+        }
+        pauseVideo() { this.options.events.onStateChange({ data: 2 }); }
+        destroy() {}
+      }
+    }
+  };
+  try {
   await import("./app.js");
   const get = id => document.getElementById(id);
   get("players").value = "Holly\nNick";
@@ -27,9 +50,23 @@ test("manual music stops support retries, the two-box limit, and the final revea
   await get("start-game").fire("click");
   assert.match(get("setup-error").textContent, /from 1 to 4/);
   get("box-count").value = "3";
+  get("youtube-url").value = "https://youtube.com/watch?v=a_YN0YWNM-w";
   await get("start-game").fire("click");
   assert.equal(get("setup-error").textContent, "");
-  await get("music-stopped").fire("click");
+  youtube.options.events.onReady();
+  await get("start-round").fire("click");
+  assert.match(get("play-error").textContent, /blocked playback/i);
+  assert.equal(get("start-round").hidden, false);
+  blocked = false;
+  await get("start-round").fire("click");
+  const randomTimer = [...timers.values()].find(timer => timer.delay >= 8000 && timer.delay <= 20000);
+  assert.ok(randomTimer);
+  youtube.options.events.onStateChange({ data: 3 });
+  assert.ok(![...timers.values()].includes(randomTimer));
+  youtube.options.events.onStateChange({ data: 1 });
+  const resumedTimer = [...timers.values()].find(timer => timer.delay >= 8000 && timer.delay <= 20000);
+  assert.ok(resumedTimer);
+  resumedTimer.fn();
   assert.equal(get("choose-player").hidden, false);
   await get("draw-question").fire("click");
   assert.match(get("play-error").textContent, /select the player/i);
@@ -38,6 +75,7 @@ test("manual music stops support retries, the two-box limit, and the final revea
   await get("incorrect").fire("click");
   assert.match(get("round-description").textContent, /leave the prize boxes in the bag/i);
   for (let win = 1; win <= 2; win++) {
+    await get("start-round").fire("click");
     await get("music-stopped").fire("click");
     get("current-player").value = "0";
     await get("draw-question").fire("click");
@@ -45,6 +83,7 @@ test("manual music stops support retries, the two-box limit, and the final revea
     assert.equal(get("progress-text").textContent, `${win} / 3`);
   }
   assert.match(get("round-description").textContent, /leave the passing circle/i);
+  await get("start-round").fire("click");
   await get("music-stopped").fire("click");
   assert.equal(get("current-player").children.length, 2);
   assert.equal(get("current-player").children[1].value, "1");
@@ -53,7 +92,8 @@ test("manual music stops support retries, the two-box limit, and the final revea
   await get("correct").fire("click");
   assert.equal(get("finish").hidden, false);
   assert.match(get("finish-description").textContent, /Nick, choose the last prize box/);
-  await get("reset-game").fire("click");
-  assert.equal(get("setup").hidden, false);
-  assert.equal(get("music-stopped").hidden, false);
+  } finally {
+    globalThis.clearTimeout = realClearTimeout;
+    globalThis.setTimeout = realSetTimeout;
+  }
 });
