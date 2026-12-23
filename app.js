@@ -94,10 +94,14 @@ function readyNextRound(won) {
   if (won) currentPlayer.boxes++;
   updatePlayers();
   show("question-card", false);
-  if (players.reduce((total, player) => total + player.boxes, 0) === totalBoxes) {
+  const awarded = players.reduce((total, player) => total + player.boxes, 0);
+  const remaining = totalBoxes - awarded;
+  if (remaining === 0 || players.every(player => player.boxes === 2)) {
     roundState = "finished";
     $("phase-label").textContent = "ALL DONE";
-    $("finish-description").textContent = `${currentPlayer.name}, choose the last prize box and keep it closed. Then everyone can open their boxes, collect the matching numbered gifts, and unwrap together!`;
+    $("finish-description").textContent = remaining === 0
+      ? `${currentPlayer.name}, choose the last prize box and keep it closed. Then everyone can open their boxes, collect the matching numbered gifts, and unwrap together!`
+      : `${currentPlayer.name}, choose your second prize box and keep it closed. Everyone has reached the two-box limit; ${remaining} ${remaining === 1 ? "box remains" : "boxes remain"} in the bag. Decide together what to do with the extras, then reveal your gifts!`;
     show("round-area", false);
     show("finish", true);
     return;
@@ -191,8 +195,8 @@ $("start-game").addEventListener("click", async () => {
     return;
   }
   const boxes = Number($("box-count").value);
-  if (!Number.isSafeInteger(boxes) || boxes < 1 || boxes > names.length * 2) {
-    $("setup-error").textContent = `Enter a whole number of prize boxes from 1 to ${names.length * 2}.`;
+  if (!Number.isSafeInteger(boxes) || boxes < 1) {
+    $("setup-error").textContent = "Enter a whole number of prize boxes greater than zero.";
     return;
   }
   let videoId;

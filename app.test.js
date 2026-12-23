@@ -47,9 +47,9 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   await import("./app.js");
   const get = id => document.getElementById(id);
   get("players").value = "Holly\nNick";
-  get("box-count").value = "5";
+  get("box-count").value = "0";
   await get("start-game").fire("click");
-  assert.match(get("setup-error").textContent, /from 1 to 4/);
+  assert.match(get("setup-error").textContent, /greater than zero/);
   get("box-count").value = "3";
   get("youtube-url").value = "https://youtube.com/watch?v=a_YN0YWNM-w";
   await get("start-game").fire("click");
@@ -94,15 +94,29 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   assert.equal(get("finish").hidden, false);
   assert.match(get("finish-description").textContent, /Nick, choose the last prize box/);
   await get("reset-game").fire("click");
-  get("players").value = Array.from({ length: 9 }, (_, i) => `Player ${i + 1}`).join("\n");
-  get("box-count").value = "20";
-  await get("start-game").fire("click");
-  assert.match(get("setup-error").textContent, /from 1 to 18/);
-  get("players").value += "\nPlayer 10";
+  get("players").value = Array.from({ length: 11 }, (_, i) => `Player ${i + 1}`).join("\n");
+  get("box-count").value = "16";
   await get("start-game").fire("click");
   assert.equal(get("setup-error").textContent, "");
-  assert.equal(get("progress-text").textContent, "0 / 20");
+  assert.equal(get("progress-text").textContent, "0 / 16");
+  await get("reset-game").fire("click");
+  get("players").value = "Holly\nNick";
+  get("box-count").value = "5";
+  await get("start-game").fire("click");
+  assert.equal(get("setup-error").textContent, "");
+  assert.equal(get("progress-text").textContent, "0 / 5");
   assert.equal(get("play").hidden, false);
+  youtube.options.events.onReady();
+  for (const player of ["0", "0", "1", "1"]) {
+    await get("start-round").fire("click");
+    await get("music-stopped").fire("click");
+    get("current-player").value = player;
+    await get("draw-question").fire("click");
+    await get("correct").fire("click");
+  }
+  assert.equal(get("finish").hidden, false);
+  assert.equal(get("progress-text").textContent, "4 / 5");
+  assert.match(get("finish-description").textContent, /1 box remains in the bag/i);
   } finally {
     globalThis.clearTimeout = realClearTimeout;
     globalThis.setTimeout = realSetTimeout;
