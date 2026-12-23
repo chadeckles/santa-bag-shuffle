@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d35">
+  <title>Santa Bag Shuffle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <a class="wordmark" href="./" aria-label="Santa Bag Shuffle home"><span class="wordmark-icon">✳</span> THE HOLIDAY GAME NIGHT COLLECTION</a>
+      <span class="header-note">MADE FOR MERRY MOMENTS <span>✦</span></span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="dot"></span> A LITTLE LUCK. A LOT OF CHEER.</div>
+          <h1>Santa Bag<br><em>Shuffle.</em></h1>
+          <p>Pass the bag, beat the clock, and find out what Santa has in store.</p>
+          <div class="hero-tags"><span>♫ MUSIC</span><span>✦ TRIVIA</span><span>🎁 MYSTERY GIFTS</span></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="art-star star-one">✦</span><span class="art-star star-two">✳</span><span class="art-star star-three">✧</span>
+          <div class="bag"><div class="bag-top"></div><div class="bag-knot"></div><span>✳</span></div>
+          <span class="art-label">A BAG FULL<br>OF SURPRISES</span>
+        </div>
+      </section>
+
+      <div class="content">
+        <div class="section-intro">
+          <div><div class="eyebrow">YOUR CHRISTMAS GAME NIGHT, SORTED</div><h2>Let the good times roll<span class="red">.</span></h2></div>
+          <p>One bag. Mystery boxes. A little Christmas know-how. Everyone goes home with a gift.</p>
+        </div>
+
+        <section class="how-grid" aria-label="How to play">
+          <article class="how-card"><span class="step-number">01</span><div class="step-icon">♫</div><h3>Pass the bag</h3><p>Play your music and pass the Santa bag until it stops.</p></article>
+          <article class="how-card"><span class="step-number">02</span><div class="step-icon">✳</div><h3>Answer a question</h3><p>Draw a mini box and answer a surprise Christmas question.</p></article>
+          <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Keep the mystery</h3><p>Get it right? Keep your box closed until everyone has one.</p></article>
+        </section>
+
+        <div class="game-layout">
+          <section class="game-panel" id="game-panel" aria-labelledby="game-title">
+            <div class="panel-top"><div><div class="eyebrow">THE MAIN EVENT</div><h2 id="game-title">Game time <span>✦</span></h2></div><span class="live-pill" id="phase-label">GET READY</span></div>
+            <div id="setup">
+              <p class="panel-description">Add your players and a few festive tunes. We'll take it from there.</p>
+              <label for="players">WHO'S PLAYING? <span>One name per line</span></label>
+              <textarea id="players" rows="5" placeholder="Add player names here, one per line&#10;For example:&#10;Holly&#10;Nick"></textarea>
+              <div class="field-help">Add everyone playing, including the hosts. Each person can win one box.</div>
+              <label for="music">YOUR CHRISTMAS PLAYLIST <span>Audio stays on this device</span></label>
+              <div class="upload-wrap"><input type="file" id="music" accept="audio/*" multiple><div class="upload-icon">♫</div><div><strong>Choose your music files</strong><small>MP3, M4A, or other browser-supported audio</small></div><span class="upload-button">BROWSE</span></div>
+              <div class="field-help" id="file-summary">No songs selected yet. Choose one or more files.</div>
+              <div class="notice">Apple Music subscription downloads are usually protected and won't play as local files here. Use audio files you have the right to play.</div>
+              <p class="error" id="setup-error" role="alert"></p>
+              <button class="button button-primary full" id="start-game">LET'S PLAY <span>→</span></button>
+            </div>
+            <div id="play" hidden>
+              <div class="progress-label"><span>BOXES WON</span><strong id="progress-text"></strong></div>
+              <div class="progress"><div id="progress-bar"></div></div>
+              <div id="round-area">
+                <div class="round-heading"><span class="round-badge" id="round-badge">READY WHEN YOU ARE</span><h3 id="round-title">Let's get this bag moving.</h3><p id="round-description">Everyone without a box joins the circle. Start the music and pass the bag.</p></div>
+                <div class="now-playing" id="now-playing">♫ &nbsp; Your playlist is ready</div>
+                <button class="button button-primary full" id="start-music">START THE MUSIC <span>♫</span></button>
+                <button class="button button-outline full" id="stop-music" hidden>STOP EARLY <span>■</span></button>
+                <div id="choose-player" hidden>
+                  <label for="current-player">WHO HAS THE BAG?</label>
+                  <select id="current-player"></select>
+                  <button class="button button-primary full" id="draw-question">DRAW A QUESTION <span>→</span></button>
+                </div>
+                <div id="question-card" class="question-card" hidden>
+                  <div class="question-meta"><span id="question-type"></span><span id="timer" aria-live="polite"></span></div>
+                  <h3 id="question-text"></h3>
+                  <ol id="question-options" type="A"></ol>
+                  <p class="question-tip" id="question-tip"></p>
+                  <button class="button button-outline full" id="reveal-answer">REVEAL ANSWER <span>↓</span></button>
+                  <div class="answer" id="answer" hidden><span>ANSWER / GUIDANCE</span><p id="answer-text"></p></div>
+                  <div class="result-buttons"><button class="button button-green" id="correct">GOT IT! ✓</button><button class="button button-outline" id="incorrect">NOT THIS TIME</button></div>
+                  <button class="text-button" id="skip-question">Use one question swap</button>
+                </div>
+              </div>
+              <div id="finish" class="finish" hidden><div class="finish-icon">✦</div><div class="eyebrow">THAT'S A WRAP</div><h3>Everyone has a box!</h3><p>Time for the big reveal. Open your mini boxes, collect the matching numbered gifts, and unwrap together.</p></div>
+              <button class="text-button reset" id="reset-game">Start a new game</button>
+              <p class="error" id="play-error" role="alert"></p>
+            </div>
+          </section>
+
+          <aside class="sidebar">
+            <section class="side-card list-card"><div class="side-card-heading"><div><div class="eyebrow">THE NICE LIST</div><h3>Players <span>✦</span></h3></div><span id="player-count">0 / 0</span></div><p id="empty-players">Your merry crew will appear here once the game begins.</p><ul id="player-list"></ul><div class="legend"><span>●</span> HAS A BOX <span>○</span> STILL PLAYING</div></section>
+            <section class="side-card rules-card"><div class="eyebrow">A LITTLE HOUSEKEEPING</div><h3>The merry rules</h3><ul><li>Put one unique prize number in each mini box and match it to a wrapped gift.</li><li>When the music stops, the player holding the bag draws a box and a question.</li><li>Correct? Keep the box and leave the passing circle. Incorrect? Return it to the bag and try again later.</li><li>For Pick Three, accept any three different, reasonable answers. For trivia, reveal the answer after the attempt.</li><li>Each player may swap one question before revealing its answer. Play until everyone has a box, then reveal together!</li></ul></section>
+          </aside>
+        </div>
+      </div>
+    </main>
+    <footer><span>✳ &nbsp; SANTA BAG SHUFFLE</span><span>MADE FOR MAKING MERRY &nbsp; ✦</span></footer>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
