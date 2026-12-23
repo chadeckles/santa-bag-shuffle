@@ -1,5 +1,6 @@
 import { questions } from "./questions.js";
 import { makeDeck, parsePlayers, randomStopDelay } from "./game.js";
+import { ringBell } from "./bell.js";
 
 const $ = id => document.getElementById(id);
 const audio = new Audio();
@@ -14,6 +15,16 @@ let stopTimeout;
 let countdownInterval;
 let roundState = "setup";
 let playbackGeneration = 0;
+let musicMode = "playlist";
+let bellContext;
+
+async function prepareBell() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) throw new Error("This browser does not support the bell. Try a different browser or use audio files.");
+  if (!bellContext || bellContext.state === "closed") bellContext = new AudioContext();
+  if (bellContext.state !== "running") await bellContext.resume();
+  if (bellContext.state !== "running") throw new Error("The browser could not enable audio. Check your sound settings and try again.");
+}
 
 function show(id, visible) {
   $(id).hidden = !visible;
@@ -106,16 +117,28 @@ function stopRound() {
   if (roundState !== "playing") return;
   playbackGeneration++;
   clearTimeout(stopTimeout);
-  audio.pause();
+  let bellError = "";
+  if (musicMode === "playlist") {
+    try {
+      ringBell(bellContext);
+    } catch (error) {
+      bellError = `The bell could not play: ${error.message} Stop passing now and pause the playlist. Test the bell before the next round.`;
+    }
+  } else {
+    audio.pause();
+  }
   roundState = "selecting";
-  $("phase-label").textContent = "MUSIC STOPPED";
-  $("round-badge").textContent = "THE MUSIC STOPPED!";
+  $("phase-label").textContent = musicMode === "playlist" ? "BELL SIGNAL" : "MUSIC STOPPED";
+  $("round-badge").textContent = musicMode === "playlist" ? "STOP PASSING!" : "THE MUSIC STOPPED!";
   $("round-title").textContent = "Who's holding the bag?";
-  $("round-description").textContent = "Select the player holding the bag, then draw a challenge card. Leave the prize boxes in the bag for now.";
+  $("round-description").textContent = musicMode === "playlist"
+    ? "Stop passing at the bell and pause the playlist yourself. Select the player who had the bag at the bell, then draw a card."
+    : "Select the player holding the bag, then draw a challenge card. Leave the prize boxes in the bag for now.";
   show("start-music", false);
   show("stop-music", false);
   show("choose-player", true);
   populatePlayers();
+  setError(bellError);
 }
 
 function beginCountdown() {
@@ -167,8 +190,8 @@ function readyNextRound(won) {
   $("round-badge").textContent = won ? "BOX EARNED!" : "KEEP PLAYING";
   $("round-title").textContent = won ? `${currentPlayer.name}, choose a box!` : "There's always the next round.";
   $("round-description").textContent = won
-    ? "Draw a prize box from the bag, keep it closed, and leave the passing circle. Everyone else, get ready to pass the bag."
-    : "Leave the prize boxes in the bag. Stay in the circle and try again later.";
+    ? `Draw a prize box from the bag, keep it closed, and leave the passing circle. ${musicMode === "playlist" ? "Restart your playlist before the next round." : "Everyone else, get ready to pass the bag."}`
+    : `Leave the prize boxes in the bag. Stay in the circle and try again later.${musicMode === "playlist" ? " Restart your playlist before the next round." : ""}`;
   show("start-music", true);
   setError();
 }
@@ -178,6 +201,25 @@ $("music").addEventListener("change", event => {
   $("file-summary").textContent = files.length
     ? `${files.length} ${files.length === 1 ? "song" : "songs"} selected.`
     : "No songs selected yet. Choose one or more files.";
+});
+
+document.querySelectorAll('input[name="music-mode"]').forEach(input => {
+  input.addEventListener("change", () => {
+    const playlist = $("mode-playlist").checked;
+    show("playlist-setup", playlist);
+    show("file-setup", !playlist);
+    $("setup-error").textContent = "";
+  });
+});
+
+$("test-bell").addEventListener("click", async () => {
+  try {
+    await prepareBell();
+    ringBell(bellContext);
+    $("setup-error").textContent = "";
+  } catch (error) {
+    $("setup-error").textContent = `Could not play the bell: ${error.message}`;
+  }
 });
 
 $("start-game").addEventListener("click", () => {
@@ -191,7 +233,8 @@ $("start-game").addEventListener("click", () => {
     $("setup-error").textContent = "Please use a different name for each player.";
     return;
   }
-  if (!files.length) {
+  musicMode = $("mode-playlist").checked ? "playlist" : "files";
+  if (musicMode === "files" && !files.length) {
     $("setup-error").textContent = "Choose at least one audio file to play.";
     return;
   }
@@ -199,10 +242,18 @@ $("start-game").addEventListener("click", () => {
   players = names.map(name => ({ name, won: false, swapped: false }));
   songs = files;
   deck = makeDeck(questions);
-  setSong(0);
+  if (musicMode === "files") {
+    setSong(0);
+  } else {
+    $("now-playing").textContent = "♫  External playlist: start and pause it yourself";
+  }
   updatePlayers();
   roundState = "ready";
   $("phase-label").textContent = "READY TO PLAY";
+  $("start-music").textContent = musicMode === "playlist" ? "START THE ROUND  →" : "START THE MUSIC  ♫";
+  $("round-description").textContent = musicMode === "playlist"
+    ? "Start your playlist separately, then start the round and pass the bag. Stop passing at the bell."
+    : "Everyone without a box joins the circle. Start the music and pass the bag.";
   show("setup", false);
   show("play", true);
 });
@@ -215,10 +266,30 @@ $("start-music").addEventListener("click", async () => {
   show("start-music", false);
   show("stop-music", true);
   $("phase-label").textContent = "PASS THE BAG";
-  $("round-badge").textContent = "MUSIC IS PLAYING";
+  $("round-badge").textContent = musicMode === "playlist" ? "LISTEN FOR THE BELL" : "MUSIC IS PLAYING";
   $("round-title").textContent = "Pass that Santa bag!";
-  $("round-description").textContent = "Keep passing until the music stops. Nobody knows when!";
-  if (await playAudio(generation)) {
+  $("round-description").textContent = musicMode === "playlist"
+    ? "Keep passing until the bell rings, then pause your playlist. Nobody knows when!"
+    : "Keep passing until the music stops. Nobody knows when!";
+  if (musicMode === "playlist") {
+    try {
+      await prepareBell();
+      if (generation === playbackGeneration && roundState === "playing") {
+        stopTimeout = setTimeout(stopRound, randomStopDelay());
+      }
+    } catch (error) {
+      if (generation === playbackGeneration) {
+        roundState = "ready";
+        show("start-music", true);
+        show("stop-music", false);
+        $("phase-label").textContent = "READY TO PLAY";
+        $("round-badge").textContent = "BELL UNAVAILABLE";
+        $("round-title").textContent = "Let's try that again.";
+        $("round-description").textContent = "Check your browser sound settings and start the round again.";
+        setError(`Could not enable the bell: ${error.message}`);
+      }
+    }
+  } else if (await playAudio(generation)) {
     stopTimeout = setTimeout(stopRound, randomStopDelay());
   }
 });
@@ -293,7 +364,7 @@ $("reset-game").addEventListener("click", () => {
   $("phase-label").textContent = "GET READY";
   $("round-badge").textContent = "READY WHEN YOU ARE";
   $("round-title").textContent = "Let's get this bag moving.";
-  $("round-description").textContent = "Everyone without a box joins the circle. Start the music and pass the bag.";
+  $("round-description").textContent = "Start your playlist separately, then start the round and pass the bag. Stop passing at the bell.";
   $("now-playing").textContent = "♫  Your playlist is ready";
   setError();
 });
