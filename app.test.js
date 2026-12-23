@@ -17,7 +17,8 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
       if (!nodes.has(id)) nodes.set(id, node());
       return nodes.get(id);
     },
-    createElement() { return node(); }
+    createElement() { return node(); },
+    querySelector() { return node(); }
   };
   globalThis.confirm = () => true;
   const timers = new Map();
@@ -92,6 +93,16 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   await get("correct").fire("click");
   assert.equal(get("finish").hidden, false);
   assert.match(get("finish-description").textContent, /Nick, choose the last prize box/);
+  await get("reset-game").fire("click");
+  get("players").value = Array.from({ length: 9 }, (_, i) => `Player ${i + 1}`).join("\n");
+  get("box-count").value = "20";
+  await get("start-game").fire("click");
+  assert.match(get("setup-error").textContent, /from 1 to 18/);
+  get("players").value += "\nPlayer 10";
+  await get("start-game").fire("click");
+  assert.equal(get("setup-error").textContent, "");
+  assert.equal(get("progress-text").textContent, "0 / 20");
+  assert.equal(get("play").hidden, false);
   } finally {
     globalThis.clearTimeout = realClearTimeout;
     globalThis.setTimeout = realSetTimeout;

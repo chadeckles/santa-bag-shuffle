@@ -5,7 +5,7 @@ A Christmas party game for passing a bag of mystery boxes, answering trivia, and
 ## Get ready
 
 1. Prepare wrapped, numbered gifts and matching number slips in closed mini boxes in the Santa bag.
-2. Enter everyone's names, one per line, and the number of boxes in the bag. Each player can win at most two, so the box count cannot exceed twice the number of players.
+2. Enter everyone's names, one per line, and the number of boxes in the bag. There is no 12-box limit: 20 boxes work with at least 10 players. Each player can win at most two, so the box count cannot exceed twice the number of players.
 3. Paste a YouTube video link in setup. Choose an embeddable regular music video without built-in stops; the game cannot detect silence inside a video.
 4. Tap **Start the Music** and pass the bag. The embedded player pauses after a random 8–20 seconds of playback. Select the holder, who draws a virtual card and has 15 seconds to answer. Tap **Stop Early** to pause before the random stop if needed.
 5. On a correct answer, the player selects a closed box. They remain in the circle after their first box and leave after their second. On an incorrect answer, the boxes remain in the bag and the player keeps playing. Each person can swap one question before revealing its answer.
