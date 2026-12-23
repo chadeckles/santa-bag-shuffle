@@ -32,7 +32,3 @@ export function makeDeck(questions, random = Math.random) {
     }
   };
 }
-
-export function randomStopDelay(random = Math.random) {
-  return 8000 + Math.floor(random() * 12001);
-}
