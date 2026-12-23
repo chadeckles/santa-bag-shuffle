@@ -1,4 +1,4 @@
-import { questions } from "./questions.js";
+import { questions } from "./questions.js?v=adult-deck";
 import { makeDeck, parsePlayers } from "./game.js";
 
 const $ = id => document.getElementById(id);

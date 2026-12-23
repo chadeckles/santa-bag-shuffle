@@ -41,8 +41,16 @@ test("the built-in deck has three complete and unique categories", () => {
     assert.ok(question.question && question.answer);
     if (question.type === "Multiple Choice") {
       assert.equal(question.options.length, 4);
+      assert.equal(new Set(question.options).size, 4);
       const index = question.answer.charCodeAt(0) - 65;
+      assert.ok(index >= 0 && index < 4);
       assert.equal(question.answer.slice(3), question.options[index]);
+    } else {
+      assert.equal(question.options, undefined);
     }
   }
+});
+
+test("the overly simple candy question is not in the deck", () => {
+  assert.ok(questions.every(question => !/candy\s+______/i.test(question.question)));
 });
