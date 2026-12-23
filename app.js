@@ -1,6 +1,7 @@
 import { questions } from "./questions.js";
 import { makeDeck, parsePlayers, randomStopDelay } from "./game.js";
 import { ringBell } from "./bell.js";
+import { loadMusicKit, connectAppleMusic } from "./apple-music.js";
 
 const $ = id => document.getElementById(id);
 const audio = new Audio();
@@ -17,6 +18,10 @@ let roundState = "setup";
 let playbackGeneration = 0;
 let musicMode = "playlist";
 let bellContext;
+let totalBoxes = 0;
+let appleMusic;
+let appleConnecting = false;
+let appleSettingsVersion = 0;
 
 async function prepareBell() {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -35,18 +40,18 @@ function setError(message = "") {
 }
 
 function updatePlayers() {
-  const won = players.filter(player => player.won).length;
-  $("player-count").textContent = `${won} / ${players.length}`;
-  $("progress-text").textContent = `${won} / ${players.length}`;
-  $("progress-bar").style.width = `${won / players.length * 100}%`;
+  const won = players.reduce((total, player) => total + player.boxes, 0);
+  $("player-count").textContent = `${players.filter(player => player.boxes === 2).length} / ${players.length} MAXED`;
+  $("progress-text").textContent = `${won} / ${totalBoxes}`;
+  $("progress-bar").style.width = `${won / totalBoxes * 100}%`;
   $("empty-players").hidden = players.length > 0;
   $("player-list").replaceChildren(...players.map(player => {
     const item = document.createElement("li");
     const name = document.createElement("strong");
     const status = document.createElement("span");
     name.textContent = player.name;
-    status.textContent = player.won ? "● HAS A BOX" : "○ PLAYING";
-    item.classList.toggle("won", player.won);
+    status.textContent = `${player.boxes === 2 ? "●" : "○"} ${player.boxes} / 2 BOXES`;
+    item.classList.toggle("won", player.boxes === 2);
     item.append(name, status);
     return item;
   }));
@@ -61,10 +66,11 @@ function setSong(index) {
   $("now-playing").textContent = `♫  ${songs[songIndex].name}`;
 }
 
-function resetMusic() {
+async function resetMusic() {
   playbackGeneration++;
   clearTimeout(stopTimeout);
   audio.pause();
+  if (musicMode === "apple" && appleMusic) await appleMusic.pause();
   audio.removeAttribute("src");
   audio.load();
   if (songUrl) URL.revokeObjectURL(songUrl);
@@ -104,7 +110,7 @@ function populatePlayers() {
   placeholder.textContent = "Select a player";
   $("current-player").append(placeholder);
   players.forEach((player, index) => {
-    if (!player.won) {
+    if (player.boxes < 2) {
       const option = document.createElement("option");
       option.value = String(index);
       option.textContent = player.name;
@@ -113,9 +119,10 @@ function populatePlayers() {
   });
 }
 
-function stopRound() {
+async function stopRound() {
   if (roundState !== "playing") return;
-  playbackGeneration++;
+  roundState = "stopping";
+  const generation = ++playbackGeneration;
   clearTimeout(stopTimeout);
   let bellError = "";
   if (musicMode === "playlist") {
@@ -124,9 +131,16 @@ function stopRound() {
     } catch (error) {
       bellError = `The bell could not play: ${error.message} Stop passing now and pause the playlist. Test the bell before the next round.`;
     }
+  } else if (musicMode === "apple") {
+    try {
+      await appleMusic.pause();
+    } catch (error) {
+      bellError = `Could not pause Apple Music: ${error.message}. Stop passing now and pause it manually.`;
+    }
   } else {
     audio.pause();
   }
+  if (generation !== playbackGeneration || roundState !== "stopping") return;
   roundState = "selecting";
   $("phase-label").textContent = musicMode === "playlist" ? "BELL SIGNAL" : "MUSIC STOPPED";
   $("round-badge").textContent = musicMode === "playlist" ? "STOP PASSING!" : "THE MUSIC STOPPED!";
@@ -156,6 +170,7 @@ function beginCountdown() {
 function drawQuestion() {
   const question = deck.draw();
   $("question-type").textContent = question.type.toUpperCase();
+  $("timer").classList.toggle("pick-three-timer", question.type === "Pick Three");
   $("question-text").textContent = question.question;
   $("question-options").replaceChildren(...(question.options || []).map(option => {
     const item = document.createElement("li");
@@ -174,10 +189,10 @@ function drawQuestion() {
 
 function readyNextRound(won) {
   clearInterval(countdownInterval);
-  if (won) currentPlayer.won = true;
+  if (won) currentPlayer.boxes++;
   updatePlayers();
   show("question-card", false);
-  if (players.every(player => player.won)) {
+  if (players.reduce((total, player) => total + player.boxes, 0) === totalBoxes) {
     roundState = "finished";
     $("phase-label").textContent = "ALL DONE";
     $("finish-description").textContent = `${currentPlayer.name}, choose the last prize box and keep it closed. Then everyone can open their boxes, collect the matching numbered gifts, and unwrap together!`;
@@ -190,7 +205,7 @@ function readyNextRound(won) {
   $("round-badge").textContent = won ? "BOX EARNED!" : "KEEP PLAYING";
   $("round-title").textContent = won ? `${currentPlayer.name}, choose a box!` : "There's always the next round.";
   $("round-description").textContent = won
-    ? `Draw a prize box from the bag, keep it closed, and leave the passing circle. ${musicMode === "playlist" ? "Restart your playlist before the next round." : "Everyone else, get ready to pass the bag."}`
+    ? `Draw a prize box and keep it closed. ${currentPlayer.boxes === 2 ? "You have two boxes, so leave the passing circle." : "Stay in the circle; you can win one more."} ${musicMode === "playlist" ? "Restart your playlist before the next round." : "Get ready for the next round."}`
     : `Leave the prize boxes in the bag. Stay in the circle and try again later.${musicMode === "playlist" ? " Restart your playlist before the next round." : ""}`;
   show("start-music", true);
   setError();
@@ -207,10 +222,43 @@ document.querySelectorAll('input[name="music-mode"]').forEach(input => {
   input.addEventListener("change", () => {
     const playlist = $("mode-playlist").checked;
     show("playlist-setup", playlist);
-    show("file-setup", !playlist);
+    show("file-setup", $("mode-files").checked);
+    show("apple-setup", $("mode-apple").checked);
     $("setup-error").textContent = "";
   });
 });
+
+$("connect-apple").addEventListener("click", async () => {
+  if (appleConnecting) return;
+  appleConnecting = true;
+  $("connect-apple").disabled = true;
+  $("apple-status").textContent = "Connecting to Apple Music…";
+  $("setup-error").textContent = "";
+  appleMusic = undefined;
+  const version = appleSettingsVersion;
+  try {
+    const sdk = await loadMusicKit();
+    const music = await connectAppleMusic(sdk, $("apple-token").value, $("apple-url").value);
+    if (version !== appleSettingsVersion) throw new Error("Playlist settings changed while connecting. Connect again.");
+    appleMusic = music;
+    $("apple-token").value = "";
+    $("apple-status").textContent = "Connected! Your playlist is ready.";
+  } catch (error) {
+    $("apple-status").textContent = "";
+    $("setup-error").textContent = `Could not connect Apple Music: ${error.message || String(error)}`;
+  } finally {
+    appleConnecting = false;
+    $("connect-apple").disabled = false;
+  }
+});
+
+for (const id of ["apple-token", "apple-url"]) {
+  $(id).addEventListener("input", () => {
+    appleSettingsVersion++;
+    if (appleMusic) $("apple-status").textContent = "Playlist settings changed. Connect again before playing.";
+    appleMusic = undefined;
+  });
+}
 
 $("test-bell").addEventListener("click", async () => {
   try {
@@ -233,19 +281,31 @@ $("start-game").addEventListener("click", () => {
     $("setup-error").textContent = "Please use a different name for each player.";
     return;
   }
-  musicMode = $("mode-playlist").checked ? "playlist" : "files";
+  const boxes = Number($("box-count").value);
+  if (!Number.isSafeInteger(boxes) || boxes < 1 || boxes > names.length * 2) {
+    $("setup-error").textContent = `Enter a whole number of prize boxes from 1 to ${names.length * 2}.`;
+    return;
+  }
+  musicMode = $("mode-apple").checked ? "apple" : $("mode-playlist").checked ? "playlist" : "files";
+  if (musicMode === "apple" && !appleMusic) {
+    $("setup-error").textContent = "Connect Apple Music and your playlist before starting.";
+    return;
+  }
   if (musicMode === "files" && !files.length) {
     $("setup-error").textContent = "Choose at least one audio file to play.";
     return;
   }
   $("setup-error").textContent = "";
-  players = names.map(name => ({ name, won: false, swapped: false }));
+  players = names.map(name => ({ name, boxes: 0, swapped: false }));
+  totalBoxes = boxes;
   songs = files;
   deck = makeDeck(questions);
   if (musicMode === "files") {
     setSong(0);
-  } else {
+  } else if (musicMode === "playlist") {
     $("now-playing").textContent = "♫  External playlist: start and pause it yourself";
+  } else {
+    $("now-playing").textContent = "♫  Apple Music playlist connected";
   }
   updatePlayers();
   roundState = "ready";
@@ -253,7 +313,7 @@ $("start-game").addEventListener("click", () => {
   $("start-music").textContent = musicMode === "playlist" ? "START THE ROUND  →" : "START THE MUSIC  ♫";
   $("round-description").textContent = musicMode === "playlist"
     ? "Start your playlist separately, then start the round and pass the bag. Stop passing at the bell."
-    : "Everyone without a box joins the circle. Start the music and pass the bag.";
+    : "Everyone with fewer than two boxes joins the circle. Start the music and pass the bag.";
   show("setup", false);
   show("play", true);
 });
@@ -287,6 +347,22 @@ $("start-music").addEventListener("click", async () => {
         $("round-title").textContent = "Let's try that again.";
         $("round-description").textContent = "Check your browser sound settings and start the round again.";
         setError(`Could not enable the bell: ${error.message}`);
+      }
+    }
+  } else if (musicMode === "apple") {
+    try {
+      await appleMusic.play();
+      if (generation === playbackGeneration && roundState === "playing") stopTimeout = setTimeout(stopRound, randomStopDelay());
+    } catch (error) {
+      if (generation === playbackGeneration) {
+        roundState = "ready";
+        show("start-music", true);
+        show("stop-music", false);
+        $("phase-label").textContent = "READY TO PLAY";
+        $("round-badge").textContent = "MUSIC UNAVAILABLE";
+        $("round-title").textContent = "Let's try that again.";
+        $("round-description").textContent = "Check your Apple Music connection and try again.";
+        setError(`Could not play Apple Music: ${error.message || String(error)}`);
       }
     }
   } else if (await playAudio(generation)) {
@@ -342,9 +418,14 @@ $("correct").addEventListener("click", () => {
 $("incorrect").addEventListener("click", () => {
   if (roundState === "question") readyNextRound(false);
 });
-$("reset-game").addEventListener("click", () => {
+$("reset-game").addEventListener("click", async () => {
   if (!confirm("Start a new game? Current player progress will be lost.")) return;
-  resetMusic();
+  try {
+    await resetMusic();
+  } catch (error) {
+    setError(`Could not pause Apple Music: ${error.message || String(error)}. Pause it manually before starting a new game.`);
+    return;
+  }
   clearInterval(countdownInterval);
   players = [];
   songs = [];

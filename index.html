@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7e1d26">
   <title>Santa Bag Shuffle</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="santa-red.css?v=playlist">
+  <link rel="stylesheet" href="santa-red.css?v=two-boxes">
 </head>
 <body>
   <div class="page">
@@ -33,13 +33,13 @@
       <div class="content">
         <div class="section-intro">
           <div><div class="eyebrow">YOUR CHRISTMAS GAME NIGHT, SORTED</div><h2>Let the good times roll<span class="red">.</span></h2></div>
-          <p>One bag. Mystery boxes. A little Christmas know-how. Everyone goes home with a gift.</p>
+          <p>One bag. Mystery boxes. A little Christmas know-how. Who will win Santa's surprises?</p>
         </div>
 
         <section class="how-grid" aria-label="How to play">
           <article class="how-card"><span class="step-number">01</span><div class="step-icon">♫</div><h3>Pass the bag</h3><p>Play your music and pass the Santa bag until the signal.</p></article>
           <article class="how-card"><span class="step-number">02</span><div class="step-icon">✳</div><h3>Draw a virtual card</h3><p>When the bell rings or music stops, answer a challenge from the app.</p></article>
-          <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Choose a prize box</h3><p>Get it right? Draw a box and keep it closed until everyone has one.</p></article>
+          <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Choose a prize box</h3><p>Get it right? Draw a box. Win up to two before the bag is empty!</p></article>
         </section>
 
         <div class="game-layout">
@@ -50,11 +50,25 @@
               <div class="deck-preview"><div class="deck-back" aria-hidden="true">✳</div><div><div class="eyebrow">YOUR VIRTUAL DECK</div><strong>Three kinds of Christmas cheer</strong><p>Pick Three, multiple-choice trivia, and fill in the blank rotate as you draw. Questions live here, not in the boxes!</p></div></div>
               <label for="players">WHO'S PLAYING? <span>One name per line</span></label>
               <textarea id="players" rows="5" placeholder="Add player names here, one per line&#10;For example:&#10;Holly&#10;Nick"></textarea>
-              <div class="field-help">Add everyone playing, including the hosts. Each person can win one box.</div>
+              <div class="field-help">Add everyone playing, including the hosts. Each person can win up to two boxes.</div>
+              <label for="box-count">HOW MANY PRIZE BOXES?</label>
+              <input id="box-count" type="number" min="1" step="1" placeholder="For example: 12">
+              <div class="field-help">Use the actual number in the bag (at most two per player). Some players may not win a box.</div>
               <fieldset class="music-modes"><legend>HOW WILL YOU PLAY MUSIC?</legend>
+                <label class="mode-option"><input type="radio" id="mode-apple" name="music-mode" value="apple"><span><strong>Apple Music in the game</strong><small>Sign in and control a playlist here. Requires MusicKit developer setup and an Apple Music subscription.</small></span></label>
                 <label class="mode-option"><input type="radio" id="mode-playlist" name="music-mode" value="playlist" checked><span><strong>Apple Music or another playlist</strong><small>Play it separately. The game rings a bell; someone pauses the music.</small></span></label>
                 <label class="mode-option"><input type="radio" id="mode-files" name="music-mode" value="files"><span><strong>Audio files on this device</strong><small>The game plays and pauses your chosen files automatically.</small></span></label>
               </fieldset>
+              <div id="apple-setup" hidden>
+                <div class="notice">Requires an Apple Developer Program account and a signed MusicKit developer token, plus an Apple Music subscription. Paste the token—not your private key. The token stays in this page's memory and expires; don't commit it to GitHub.</div>
+                <label for="apple-token">MUSICKIT DEVELOPER TOKEN</label>
+                <input id="apple-token" type="password" autocomplete="off" placeholder="Paste your signed developer token">
+                <label for="apple-url">APPLE MUSIC PLAYLIST LINK</label>
+                <input id="apple-url" type="url" placeholder="https://music.apple.com/.../playlist/...">
+                <p class="field-help">Use a shareable Apple Music playlist link. Sign in with Apple when prompted.</p>
+                <button class="button button-outline full" id="connect-apple" type="button">CONNECT APPLE MUSIC ♫</button>
+                <p class="field-help" id="apple-status" aria-live="polite"></p>
+              </div>
               <div id="playlist-setup"><div class="notice">Start your playlist separately and keep this page visible. At the bell, stop passing immediately and pause the playlist yourself. Test the bell at party volume first.</div><button class="button button-outline full" id="test-bell" type="button">TEST THE BELL ♫</button></div>
               <div id="file-setup" hidden>
                 <label for="music">YOUR AUDIO FILES <span>Audio stays on this device</span></label>
@@ -97,26 +111,26 @@
           </section>
 
           <aside class="sidebar">
-            <section class="side-card list-card"><div class="side-card-heading"><div><div class="eyebrow">THE NICE LIST</div><h3>Players <span>✦</span></h3></div><span id="player-count">0 / 0</span></div><p id="empty-players">Your merry crew will appear here once the game begins.</p><ul id="player-list"></ul><div class="legend"><span>●</span> HAS A BOX <span>○</span> STILL PLAYING</div></section>
-            <section class="side-card rules-card"><div class="eyebrow">A LITTLE HOUSEKEEPING</div><h3>The merry rules</h3><ul><li>Each closed mini box contains a prize number, not a question.</li><li>At the bell or when the game stops the music, the player holding the bag answers a challenge from the virtual deck.</li><li>Correct? Draw a prize box and leave the circle. Incorrect? Keep playing and try again later.</li><li>Play until everyone has a box, then reveal your gifts together!</li></ul><a href="#game-faq">See the complete rules &amp; FAQ →</a></section>
+            <section class="side-card list-card"><div class="side-card-heading"><div><div class="eyebrow">THE NICE LIST</div><h3>Players <span>✦</span></h3></div><span id="player-count">0 / 0</span></div><p id="empty-players">Your merry crew will appear here once the game begins.</p><ul id="player-list"></ul><div class="legend"><span>●</span> MAXED OUT <span>○</span> STILL PLAYING</div></section>
+            <section class="side-card rules-card"><div class="eyebrow">A LITTLE HOUSEKEEPING</div><h3>The merry rules</h3><ul><li>Each closed mini box contains a prize number, not a question.</li><li>At the bell or when the game stops the music, the player holding the bag answers a challenge from the virtual deck.</li><li>Correct? Draw a prize box. Each player can win at most two; leave the circle after your second.</li><li>Play until the bag is empty, then reveal your gifts together!</li></ul><a href="#game-faq">See the complete rules &amp; FAQ →</a></section>
           </aside>
         </div>
         <section class="faq" id="game-faq" aria-labelledby="faq-title">
           <div class="eyebrow">EVERYTHING YOU NEED TO KNOW</div>
           <h2 id="faq-title">Game rules &amp; FAQ<span class="red">.</span></h2>
-          <p class="faq-intro">The short version: pass the bag, draw a virtual card, and keep the mystery going until everyone has a box.</p>
-          <details open><summary>What do we need to play?</summary><div><p>Gather your players, a Santa bag, one mini box and one wrapped gift per player, and a music playlist or audio files. Put a different prize number in each mini box and label the gifts with the matching numbers. The boxes do not contain questions.</p></div></details>
-          <details open><summary>How does a turn work?</summary><div><ol><li>Everyone without a box passes the Santa bag while the music plays. For a separate playlist, stop passing when the game rings its bell, then pause the playlist yourself. For local files, stop when the game pauses the music.</li><li>Select the player holding the bag at the signal and draw a card from the app's virtual deck. Leave the prize boxes in the bag for now.</li><li>Answer the question, reveal the answer or guidance, and mark the result.</li><li>If correct, the player selects a mini box from the bag, keeps it closed, and leaves the passing circle. If incorrect, they leave the boxes in the bag and stay in the game.</li><li>Repeat until everyone has a box. Open the boxes together, find the gifts with matching numbers, and unwrap!</li></ol></div></details>
+          <p class="faq-intro">The short version: pass the bag, draw a virtual card, and keep the mystery going until the bag is empty.</p>
+          <details open><summary>What do we need to play?</summary><div><p>Gather your players, a Santa bag, numbered mini boxes and matching wrapped gifts, and a music playlist or audio files. Enter the number of boxes in setup; it cannot exceed twice the number of players. The boxes contain prize numbers, not questions.</p></div></details>
+          <details open><summary>How does a turn work?</summary><div><ol><li>Players with fewer than two boxes pass the Santa bag while the music plays. Stop passing at the bell or when the app pauses the music. For a separate playlist, pause it yourself.</li><li>Select the player holding the bag at the signal and draw a card from the app's virtual deck. Leave the prize boxes in the bag for now.</li><li>Answer the question, reveal the answer or guidance, and mark the result.</li><li>If correct, the player selects a mini box and keeps it closed. They stay in the circle after their first box and leave after their second. If incorrect, they stay in the game.</li><li>Repeat until all boxes are gone. Open the boxes together, find the gifts with matching numbers, and unwrap!</li></ol><p>Players may win a second box before others win their first; a box for every player is not guaranteed.</p></div></details>
           <details><summary>What kinds of virtual cards are there?</summary><div><p><strong>Pick Three:</strong> Name three different things that fit the prompt before the 15-second timer runs out. The examples on the answer side are suggestions; other reasonable answers count.</p><p><strong>Multiple-choice trivia:</strong> Choose one of four answers. <strong>Fill in the blank:</strong> Supply the missing word or phrase. The timer is 15 seconds for these cards too; the group decides how strictly to use it.</p><p>The app rotates categories as cards are drawn, including replacement cards. Questions are shuffled within each category and do not repeat until the whole deck has been used.</p></div></details>
           <details><summary>Who judges answers? Can someone replace a question?</summary><div><p>The group decides together. Reveal the answer only after the attempt; accept reasonable Pick Three answers even if they aren't listed. Each player may replace one question before its answer is revealed. The replacement is the next card in the rotation and gets a fresh timer.</p></div></details>
-          <details><summary>What if someone keeps missing questions?</summary><div><p>They stay in the passing circle and get more chances. To keep things fun and make sure everyone gets a gift, the group can agree to offer a hint, extra time, or award their box.</p></div></details>
-          <details><summary>How does the music work?</summary><div><p>Play Apple Music or another playlist separately. Start a round in this game and stop passing as soon as the bell rings after a random 8–20 seconds. Someone must pause and restart the playlist manually; the game does not control Apple Music. Test the bell and set your volume so everyone can hear it over the music.</p><p>Alternatively, choose unprotected audio files from your device. They stay on your device, and the app plays and pauses them automatically. Apple Music subscription downloads are usually protected and won't work as local files. Keep this page visible while playing: background tabs may delay timers or mute audio.</p></div></details>
+          <details><summary>What if someone keeps missing questions?</summary><div><p>They stay in the passing circle and get more chances while boxes remain. The group can agree to offer a hint or extra time to keep things fun.</p></div></details>
+          <details><summary>How does the music work?</summary><div><p>For direct Apple Music control, choose that mode, provide a MusicKit developer token and a shareable playlist link, and connect your Apple Music account. The game starts and pauses the playlist. This requires Apple Developer Program setup and an Apple Music subscription; see the project README for details.</p><p>Alternatively, play a playlist separately and stop passing at the bell after 8–20 seconds; someone must pause and restart it manually. Or choose unprotected audio files on your device, which the app plays and pauses automatically. Apple Music subscription downloads are usually protected and won't work as local files. Keep this page visible while playing.</p></div></details>
           <details><summary>Is there a formal gift swap?</summary><div><p>No. After everyone reveals their gift, any swapping is informal and up to the players.</p></div></details>
         </section>
       </div>
     </main>
     <footer><span>✳ &nbsp; SANTA BAG SHUFFLE</span><span>MADE FOR MAKING MERRY &nbsp; ✦</span></footer>
   </div>
-  <script type="module" src="app.js?v=playlist"></script>
+  <script type="module" src="app.js?v=two-boxes"></script>
 </body>
 </html>
