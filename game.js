@@ -12,12 +12,23 @@ export function parsePlayers(text) {
 }
 
 export function makeDeck(questions, random = Math.random) {
-  let remaining = shuffle(questions, random);
+  if (!questions.length) throw new Error("The question deck is empty.");
+  const categories = shuffle([...new Set(questions.map(question => question.type))], random);
+  const refill = () => new Map(categories.map(type => [
+    type,
+    shuffle(questions.filter(question => question.type === type), random)
+  ]));
+  let remaining = refill();
+  let categoryIndex = 0;
   return {
     draw() {
-      if (!remaining.length) remaining = shuffle(questions, random);
-      if (!remaining.length) throw new Error("The question deck is empty.");
-      return remaining.pop();
+      if ([...remaining.values()].every(cards => cards.length === 0)) remaining = refill();
+      while (!remaining.get(categories[categoryIndex]).length) {
+        categoryIndex = (categoryIndex + 1) % categories.length;
+      }
+      const card = remaining.get(categories[categoryIndex]).pop();
+      categoryIndex = (categoryIndex + 1) % categories.length;
+      return card;
     }
   };
 }

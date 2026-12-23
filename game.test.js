@@ -13,11 +13,22 @@ test("shuffle returns a permutation without mutating its input", () => {
   assert.deepEqual(input, [1, 2, 3]);
 });
 
-test("deck draws every question once before reshuffling", () => {
-  const deck = makeDeck(["a", "b", "c"], () => 0);
-  assert.equal(new Set([deck.draw(), deck.draw(), deck.draw()]).size, 3);
-  assert.ok(["a", "b", "c"].includes(deck.draw()));
-  assert.throws(() => makeDeck([]).draw(), /empty/);
+test("deck rotates categories and draws every card before reshuffling", () => {
+  const deck = makeDeck(questions, () => 0);
+  const cards = Array.from({ length: 45 }, () => deck.draw());
+  assert.equal(new Set(cards).size, 45);
+  for (let i = 0; i < cards.length; i += 3) {
+    assert.equal(new Set(cards.slice(i, i + 3).map(card => card.type)).size, 3);
+  }
+  assert.ok(questions.includes(deck.draw()));
+  assert.throws(() => makeDeck([]), /empty/);
+});
+
+test("deck handles categories of unequal sizes without repeating early", () => {
+  const cards = [{ type: "a" }, { type: "a" }, { type: "a" }, { type: "b" }];
+  const deck = makeDeck(cards, () => 0);
+  assert.equal(new Set(Array.from({ length: 4 }, () => deck.draw())).size, 4);
+  assert.ok(cards.includes(deck.draw()));
 });
 
 test("music stops between 8 and 20 seconds", () => {

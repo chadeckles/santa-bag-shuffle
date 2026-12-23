@@ -11,7 +11,7 @@
   <div class="page">
     <header class="masthead">
       <a class="wordmark" href="./" aria-label="Santa Bag Shuffle home"><span class="wordmark-icon">✳</span> THE HOLIDAY GAME NIGHT COLLECTION</a>
-      <span class="header-note">MADE FOR MERRY MOMENTS <span>✦</span></span>
+      <a class="header-note rules-link" href="#game-faq">GAME RULES &amp; FAQ <span>↗</span></a>
     </header>
 
     <main>
@@ -37,8 +37,8 @@
 
         <section class="how-grid" aria-label="How to play">
           <article class="how-card"><span class="step-number">01</span><div class="step-icon">♫</div><h3>Pass the bag</h3><p>Play your music and pass the Santa bag until it stops.</p></article>
-          <article class="how-card"><span class="step-number">02</span><div class="step-icon">✳</div><h3>Answer a question</h3><p>Draw a mini box and answer a surprise Christmas question.</p></article>
-          <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Keep the mystery</h3><p>Get it right? Keep your box closed until everyone has one.</p></article>
+          <article class="how-card"><span class="step-number">02</span><div class="step-icon">✳</div><h3>Draw a virtual card</h3><p>When the music stops, answer a challenge from the app.</p></article>
+          <article class="how-card"><span class="step-number">03</span><div class="step-icon">🎁</div><h3>Choose a prize box</h3><p>Get it right? Draw a box and keep it closed until everyone has one.</p></article>
         </section>
 
         <div class="game-layout">
@@ -46,6 +46,7 @@
             <div class="panel-top"><div><div class="eyebrow">THE MAIN EVENT</div><h2 id="game-title">Game time <span>✦</span></h2></div><span class="live-pill" id="phase-label">GET READY</span></div>
             <div id="setup">
               <p class="panel-description">Add your players and a few festive tunes. We'll take it from there.</p>
+              <div class="deck-preview"><div class="deck-back" aria-hidden="true">✳</div><div><div class="eyebrow">YOUR VIRTUAL DECK</div><strong>Three kinds of Christmas cheer</strong><p>Pick Three, multiple-choice trivia, and fill in the blank rotate as you draw. Questions live here, not in the boxes!</p></div></div>
               <label for="players">WHO'S PLAYING? <span>One name per line</span></label>
               <textarea id="players" rows="5" placeholder="Add player names here, one per line&#10;For example:&#10;Holly&#10;Nick"></textarea>
               <div class="field-help">Add everyone playing, including the hosts. Each person can win one box.</div>
@@ -67,7 +68,8 @@
                 <div id="choose-player" hidden>
                   <label for="current-player">WHO HAS THE BAG?</label>
                   <select id="current-player"></select>
-                  <button class="button button-primary full" id="draw-question">DRAW A QUESTION <span>→</span></button>
+                  <div class="deck-preview draw-deck"><div class="deck-back" aria-hidden="true">✳</div><div><div class="eyebrow">THE VIRTUAL DECK</div><strong>A surprise card awaits</strong><p>Categories rotate; questions and answers stay hidden until drawn.</p></div></div>
+                  <button class="button button-primary full" id="draw-question">DRAW A VIRTUAL CARD <span>→</span></button>
                 </div>
                 <div id="question-card" class="question-card" hidden>
                   <div class="question-meta"><span id="question-type"></span><span id="timer" aria-live="polite"></span></div>
@@ -80,7 +82,7 @@
                   <button class="text-button" id="skip-question">Use one question swap</button>
                 </div>
               </div>
-              <div id="finish" class="finish" hidden><div class="finish-icon">✦</div><div class="eyebrow">THAT'S A WRAP</div><h3>Everyone has a box!</h3><p>Time for the big reveal. Open your mini boxes, collect the matching numbered gifts, and unwrap together.</p></div>
+              <div id="finish" class="finish" hidden><div class="finish-icon">✦</div><div class="eyebrow">THAT'S A WRAP</div><h3>Time for the big reveal!</h3><p id="finish-description"></p></div>
               <button class="text-button reset" id="reset-game">Start a new game</button>
               <p class="error" id="play-error" role="alert"></p>
             </div>
@@ -88,9 +90,21 @@
 
           <aside class="sidebar">
             <section class="side-card list-card"><div class="side-card-heading"><div><div class="eyebrow">THE NICE LIST</div><h3>Players <span>✦</span></h3></div><span id="player-count">0 / 0</span></div><p id="empty-players">Your merry crew will appear here once the game begins.</p><ul id="player-list"></ul><div class="legend"><span>●</span> HAS A BOX <span>○</span> STILL PLAYING</div></section>
-            <section class="side-card rules-card"><div class="eyebrow">A LITTLE HOUSEKEEPING</div><h3>The merry rules</h3><ul><li>Put one unique prize number in each mini box and match it to a wrapped gift.</li><li>When the music stops, the player holding the bag draws a box and a question.</li><li>Correct? Keep the box and leave the passing circle. Incorrect? Return it to the bag and try again later.</li><li>For Pick Three, accept any three different, reasonable answers. For trivia, reveal the answer after the attempt.</li><li>Each player may swap one question before revealing its answer. Play until everyone has a box, then reveal together!</li></ul></section>
+            <section class="side-card rules-card"><div class="eyebrow">A LITTLE HOUSEKEEPING</div><h3>The merry rules</h3><ul><li>Each closed mini box contains a prize number, not a question.</li><li>When the music stops, the player holding the bag answers a challenge from the virtual deck.</li><li>Correct? Draw a prize box and leave the circle. Incorrect? Keep playing and try again later.</li><li>Play until everyone has a box, then reveal your gifts together!</li></ul><a href="#game-faq">See the complete rules &amp; FAQ →</a></section>
           </aside>
         </div>
+        <section class="faq" id="game-faq" aria-labelledby="faq-title">
+          <div class="eyebrow">EVERYTHING YOU NEED TO KNOW</div>
+          <h2 id="faq-title">Game rules &amp; FAQ<span class="red">.</span></h2>
+          <p class="faq-intro">The short version: pass the bag, draw a virtual card, and keep the mystery going until everyone has a box.</p>
+          <details open><summary>What do we need to play?</summary><div><p>Gather your players, a Santa bag, one mini box and one wrapped gift per player, and local music files. Put a different prize number in each mini box and label the gifts with the matching numbers. The boxes do not contain questions.</p></div></details>
+          <details open><summary>How does a turn work?</summary><div><ol><li>Everyone without a box passes the Santa bag while the music plays. The app stops it at a random time.</li><li>Select the player holding the bag and draw a card from the app's virtual deck. Leave the prize boxes in the bag for now.</li><li>Answer the question, reveal the answer or guidance, and mark the result.</li><li>If correct, the player selects a mini box from the bag, keeps it closed, and leaves the passing circle. If incorrect, they leave the boxes in the bag and stay in the game.</li><li>Repeat until everyone has a box. Open the boxes together, find the gifts with matching numbers, and unwrap!</li></ol></div></details>
+          <details><summary>What kinds of virtual cards are there?</summary><div><p><strong>Pick Three:</strong> Name three different things that fit the prompt before the 15-second timer runs out. The examples on the answer side are suggestions; other reasonable answers count.</p><p><strong>Multiple-choice trivia:</strong> Choose one of four answers. <strong>Fill in the blank:</strong> Supply the missing word or phrase. The timer is 15 seconds for these cards too; the group decides how strictly to use it.</p><p>The app rotates categories as cards are drawn, including replacement cards. Questions are shuffled within each category and do not repeat until the whole deck has been used.</p></div></details>
+          <details><summary>Who judges answers? Can someone replace a question?</summary><div><p>The group decides together. Reveal the answer only after the attempt; accept reasonable Pick Three answers even if they aren't listed. Each player may replace one question before its answer is revealed. The replacement is the next card in the rotation and gets a fresh timer.</p></div></details>
+          <details><summary>What if someone keeps missing questions?</summary><div><p>They stay in the passing circle and get more chances. To keep things fun and make sure everyone gets a gift, the group can agree to offer a hint, extra time, or award their box.</p></div></details>
+          <details><summary>How does the music work?</summary><div><p>Choose audio files from your device; they stay on your device. The app pauses playback after a random 8–20 seconds. Apple Music subscription downloads are usually protected and won't play as local files here. Keep this page visible while playing.</p></div></details>
+          <details><summary>Is there a formal gift swap?</summary><div><p>No. After everyone reveals their gift, any swapping is informal and up to the players.</p></div></details>
+        </section>
       </div>
     </main>
     <footer><span>✳ &nbsp; SANTA BAG SHUFFLE</span><span>MADE FOR MAKING MERRY &nbsp; ✦</span></footer>

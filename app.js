@@ -111,7 +111,7 @@ function stopRound() {
   $("phase-label").textContent = "MUSIC STOPPED";
   $("round-badge").textContent = "THE MUSIC STOPPED!";
   $("round-title").textContent = "Who's holding the bag?";
-  $("round-description").textContent = "That player draws one mystery box, but keeps it closed. Then select their name below.";
+  $("round-description").textContent = "Select the player holding the bag, then draw a challenge card. Leave the prize boxes in the bag for now.";
   show("start-music", false);
   show("stop-music", false);
   show("choose-player", true);
@@ -157,17 +157,18 @@ function readyNextRound(won) {
   if (players.every(player => player.won)) {
     roundState = "finished";
     $("phase-label").textContent = "ALL DONE";
+    $("finish-description").textContent = `${currentPlayer.name}, choose the last prize box and keep it closed. Then everyone can open their boxes, collect the matching numbered gifts, and unwrap together!`;
     show("round-area", false);
     show("finish", true);
     return;
   }
   roundState = "ready";
   $("phase-label").textContent = "READY TO PLAY";
-  $("round-badge").textContent = won ? "BOX WON!" : "KEEP PLAYING";
-  $("round-title").textContent = won ? `${currentPlayer.name} has a box!` : "There's always the next round.";
+  $("round-badge").textContent = won ? "BOX EARNED!" : "KEEP PLAYING";
+  $("round-title").textContent = won ? `${currentPlayer.name}, choose a box!` : "There's always the next round.";
   $("round-description").textContent = won
-    ? "Keep the box closed and leave the passing circle. Everyone else, get ready to pass the bag."
-    : "Return the unopened box to the bag. Stay in the circle and try again later.";
+    ? "Draw a prize box from the bag, keep it closed, and leave the passing circle. Everyone else, get ready to pass the bag."
+    : "Leave the prize boxes in the bag. Stay in the circle and try again later.";
   show("start-music", true);
   setError();
 }
@@ -247,7 +248,7 @@ $("draw-question").addEventListener("click", () => {
   $("phase-label").textContent = "QUESTION TIME";
   $("round-badge").textContent = `${currentPlayer.name.toUpperCase()}'S TURN`;
   $("round-title").textContent = "Here's your challenge.";
-  $("round-description").textContent = "The clock starts now. Give your answer, then reveal the answer key.";
+  $("round-description").textContent = "Your virtual card is drawn! Give your answer, then reveal the answer key.";
   show("choose-player", false);
   show("question-card", true);
   drawQuestion();
