@@ -1,0 +1,13 @@
+.hero{background:linear-gradient(120deg,#7e1d26,#ad3035 58%,#7a1925)}
+.hero .eyebrow,.hero h1 em,.art-star{color:#ffe0a9}
+.hero p{color:#fff1e5}
+.hero-tags span{border-color:#e9a29a;background:#6c18273d}
+.bag{background:#dc5347;box-shadow:inset -16px -10px 0 #ac2d2b,0 12px 30px #4e0e1f55}
+.bag-top{background:#ef7060}
+.art-label{color:#ffe2cc}
+.how-card{background:#fff1eb;border-color:#f1d2c8}
+.step-number{color:#b24c42}
+.game-panel{border-top:5px solid #b52e35}
+.rules-card{background:#fff1eb;border-color:#f1d2c8}
+.button-primary{background:#aa2631}
+.button-primary:hover{background:#871b26}
