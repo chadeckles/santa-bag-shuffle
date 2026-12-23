@@ -6,6 +6,7 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   function node() {
     return {
       hidden: false, textContent: "", value: "", style: {}, classList: { toggle() {} }, listeners: {},
+      setAttribute() {},
       addEventListener(type, handler) { this.listeners[type] = handler; },
       async fire(type) { return this.listeners[type]?.({ target: this }); },
       replaceChildren(...children) { this.children = children; },
@@ -20,7 +21,9 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
     createElement() { return node(); },
     querySelector() { return node(); }
   };
-  globalThis.confirm = () => true;
+  let confirmResult = true;
+  let lastConfirmation = "";
+  globalThis.confirm = message => { lastConfirmation = message; return confirmResult; };
   const timers = new Map();
   let nextTimer = 1;
   const realSetTimeout = globalThis.setTimeout;
@@ -75,8 +78,22 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   await get("draw-question").fire("click");
   await get("incorrect").fire("click");
   assert.match(get("round-description").textContent, /leave the prize boxes in the bag/i);
+  const control = (player, index) => get("player-list").children[player].children[1].children[index];
+  assert.equal(control(0, 0).disabled, true);
+  assert.equal(control(0, 2).disabled, false);
+  confirmResult = false;
+  await control(0, 2).fire("click");
+  assert.equal(get("progress-text").textContent, "0 / 3");
+  confirmResult = true;
+  await control(0, 2).fire("click");
+  assert.match(lastConfirmation, /give Holly one box from the bag/i);
+  assert.equal(get("progress-text").textContent, "1 / 3");
+  await control(0, 0).fire("click");
+  assert.match(lastConfirmation, /return one of Holly's boxes/i);
+  assert.equal(get("progress-text").textContent, "0 / 3");
   for (let win = 1; win <= 2; win++) {
     await get("start-round").fire("click");
+    assert.equal(control(0, 2).disabled, true);
     await get("music-stopped").fire("click");
     get("current-player").value = "0";
     await get("draw-question").fire("click");
@@ -84,6 +101,9 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
     assert.equal(get("progress-text").textContent, `${win} / 3`);
   }
   assert.match(get("round-description").textContent, /leave the passing circle/i);
+  assert.equal(control(0, 2).disabled, true);
+  await control(0, 2).fire("click");
+  assert.equal(get("progress-text").textContent, "2 / 3");
   await get("start-round").fire("click");
   await get("music-stopped").fire("click");
   assert.equal(get("current-player").children.length, 2);
@@ -93,6 +113,13 @@ test("YouTube rounds pause, support retries, enforce the two-box limit, and fini
   await get("correct").fire("click");
   assert.equal(get("finish").hidden, false);
   assert.match(get("finish-description").textContent, /Nick, choose the last prize box/);
+  assert.equal(control(1, 2).disabled, true);
+  await control(1, 0).fire("click");
+  assert.equal(get("finish").hidden, true);
+  assert.equal(get("progress-text").textContent, "2 / 3");
+  await control(1, 2).fire("click");
+  assert.equal(get("finish").hidden, false);
+  assert.equal(get("progress-text").textContent, "3 / 3");
   await get("reset-game").fire("click");
   get("players").value = Array.from({ length: 11 }, (_, i) => `Player ${i + 1}`).join("\n");
   get("box-count").value = "16";

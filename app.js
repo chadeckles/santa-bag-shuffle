@@ -1,4 +1,4 @@
-import { questions } from "./questions.js?v=adult-deck";
+import { questions } from "./questions.js?v=expanded-deck";
 import { makeDeck, parsePlayers } from "./game.js";
 import { loadYouTubeApi, youtubeVideoId, randomStopDelay } from "./youtube.js";
 
@@ -25,7 +25,6 @@ function setError(message = "") {
 
 function updatePlayers() {
   const won = players.reduce((total, player) => total + player.boxes, 0);
-  $("player-count").textContent = `${players.filter(player => player.boxes === 2).length} / ${players.length} MAXED`;
   $("progress-text").textContent = `${won} / ${totalBoxes}`;
   $("progress-bar").style.width = `${won / totalBoxes * 100}%`;
   $("empty-players").hidden = players.length > 0;
@@ -33,12 +32,69 @@ function updatePlayers() {
     const item = document.createElement("li");
     const name = document.createElement("strong");
     const status = document.createElement("span");
+    const controls = document.createElement("div");
+    controls.className = "box-controls";
     name.textContent = player.name;
-    status.textContent = `${player.boxes === 2 ? "●" : "○"} ${player.boxes} / 2 BOXES`;
+    status.textContent = `${player.boxes} / 2`;
+    for (const [delta, label] of [[-1, "Remove"], [1, "Add"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = delta < 0 ? "−" : "+";
+      button.setAttribute("aria-label", `${label} a box ${delta < 0 ? "from" : "for"} ${player.name}`);
+      button.disabled = !["ready", "finished"].includes(roundState)
+        || (delta < 0 && player.boxes === 0)
+        || (delta > 0 && (player.boxes === 2 || won === totalBoxes));
+      button.addEventListener("click", () => adjustBoxes(player, delta));
+      controls.append(button);
+      if (delta < 0) controls.append(status);
+    }
     item.classList.toggle("won", player.boxes === 2);
-    item.append(name, status);
+    item.append(name, controls);
     return item;
   }));
+}
+
+function setRoundState(state) {
+  roundState = state;
+  if (players.length) updatePlayers();
+}
+
+function adjustBoxes(player, delta) {
+  const awarded = players.reduce((total, person) => total + person.boxes, 0);
+  if (!["ready", "finished"].includes(roundState)) {
+    setError("Finish the current turn before correcting a player's box count.");
+    return;
+  }
+  if ((delta < 0 && player.boxes === 0) || (delta > 0 && (player.boxes === 2 || awarded >= totalBoxes))) {
+    setError("That change would exceed the available boxes or the two-box limit.");
+    return;
+  }
+  const instruction = delta < 0
+    ? `Return one of ${player.name}'s boxes to the bag.`
+    : `Give ${player.name} one box from the bag.`;
+  if (!confirm(`${instruction} Update the count?`)) return;
+  player.boxes += delta;
+  const remaining = totalBoxes - players.reduce((total, person) => total + person.boxes, 0);
+  if (remaining === 0 || players.every(person => person.boxes === 2)) {
+    setRoundState("finished");
+    $("phase-label").textContent = "ALL DONE";
+    $("finish-description").textContent = remaining === 0
+      ? "All boxes have been awarded. Open your boxes, collect the matching numbered gifts, and unwrap together!"
+      : `Everyone has reached the two-box limit; ${remaining} ${remaining === 1 ? "box remains" : "boxes remain"} in the bag. Decide together what to do with the extras, then reveal your gifts!`;
+    show("round-area", false);
+    show("finish", true);
+  } else {
+    setRoundState("ready");
+    $("phase-label").textContent = "READY TO PLAY";
+    $("round-badge").textContent = "COUNT UPDATED";
+    $("round-title").textContent = "Ready for the next round.";
+    $("round-description").textContent = "Box count updated. Make sure the physical boxes match, then start the music.";
+    show("finish", false);
+    show("round-area", true);
+    show("start-round", true);
+    show("music-stopped", false);
+  }
+  setError();
 }
 
 function populatePlayers() {
@@ -97,7 +153,7 @@ function readyNextRound(won) {
   const awarded = players.reduce((total, player) => total + player.boxes, 0);
   const remaining = totalBoxes - awarded;
   if (remaining === 0 || players.every(player => player.boxes === 2)) {
-    roundState = "finished";
+    setRoundState("finished");
     $("phase-label").textContent = "ALL DONE";
     $("finish-description").textContent = remaining === 0
       ? `${currentPlayer.name}, choose the last prize box and keep it closed. Then everyone can open their boxes, collect the matching numbered gifts, and unwrap together!`
@@ -106,7 +162,7 @@ function readyNextRound(won) {
     show("finish", true);
     return;
   }
-  roundState = "ready";
+  setRoundState("ready");
   $("phase-label").textContent = "READY TO PLAY";
   $("round-badge").textContent = won ? "BOX EARNED!" : "KEEP PLAYING";
   $("round-title").textContent = won ? `${currentPlayer.name}, choose a box!` : "There's always the next round.";
@@ -121,7 +177,7 @@ function musicStopped() {
   if (!["playing", "starting", "pausing"].includes(roundState)) return;
   clearTimeout(stopTimeout);
   clearTimeout(pauseTimeout);
-  roundState = "selecting";
+  setRoundState("selecting");
   $("phase-label").textContent = "MUSIC STOPPED";
   $("round-badge").textContent = "THE MUSIC STOPPED!";
   $("round-title").textContent = "Who's holding the bag?";
@@ -136,10 +192,10 @@ function musicStopped() {
 function pauseForRound() {
   if (roundState !== "playing") return;
   clearTimeout(stopTimeout);
-  roundState = "pausing";
+  setRoundState("pausing");
   pauseTimeout = setTimeout(() => {
     if (roundState !== "pausing") return;
-    roundState = "playing";
+    setRoundState("playing");
     setError("YouTube did not confirm the pause. Use the player controls to pause the video, then try again.");
   }, 3000);
   youtubePlayer.pauseVideo();
@@ -148,7 +204,7 @@ function pauseForRound() {
 function playerStateChanged(state) {
   if (state === 1) {
     if (["ready", "starting", "playing"].includes(roundState)) {
-      roundState = "playing";
+      setRoundState("playing");
       clearTimeout(stopTimeout);
       clearTimeout(pauseTimeout);
       $("phase-label").textContent = "PASS THE BAG";
@@ -174,7 +230,7 @@ function playerFailed(message) {
   clearTimeout(stopTimeout);
   clearTimeout(pauseTimeout);
   clearTimeout(playerReadyTimeout);
-  roundState = "player-error";
+  setRoundState("player-error");
   $("start-round").disabled = true;
   show("music-stopped", false);
   $("phase-label").textContent = "VIDEO UNAVAILABLE";
@@ -211,7 +267,7 @@ $("start-game").addEventListener("click", async () => {
   totalBoxes = boxes;
   deck = makeDeck(questions);
   updatePlayers();
-  roundState = "loading";
+  setRoundState("loading");
   $("phase-label").textContent = "LOADING VIDEO";
   show("setup", false);
   show("play", true);
@@ -227,7 +283,7 @@ $("start-game").addEventListener("click", async () => {
         onReady: () => {
           if (generation !== playerGeneration) return;
           clearTimeout(playerReadyTimeout);
-          roundState = "ready";
+          setRoundState("ready");
           $("start-round").disabled = false;
           $("phase-label").textContent = "READY TO PLAY";
           $("round-badge").textContent = "READY WHEN YOU ARE";
@@ -242,7 +298,7 @@ $("start-game").addEventListener("click", async () => {
         onAutoplayBlocked: () => {
           if (generation !== playerGeneration || roundState !== "starting") return;
           clearTimeout(stopTimeout);
-          roundState = "ready";
+          setRoundState("ready");
           $("phase-label").textContent = "READY TO PLAY";
           show("start-round", true);
           show("music-stopped", false);
@@ -260,14 +316,14 @@ $("start-game").addEventListener("click", async () => {
 
 $("start-round").addEventListener("click", () => {
   if (roundState !== "ready") return;
-  roundState = "starting";
+  setRoundState("starting");
   $("phase-label").textContent = "STARTING MUSIC";
   $("round-description").textContent = "Starting YouTube. Begin passing when the music plays.";
   show("start-round", false);
   setError();
   stopTimeout = setTimeout(() => {
     if (roundState !== "starting") return;
-    roundState = "ready";
+    setRoundState("ready");
     $("phase-label").textContent = "READY TO PLAY";
     show("start-round", true);
     setError("YouTube has not started playback. Try the play control in the video, or start a new game with another video.");
@@ -284,7 +340,7 @@ $("draw-question").addEventListener("click", () => {
   }
   setError();
   currentPlayer = players[Number($("current-player").value)];
-  roundState = "question";
+  setRoundState("question");
   $("phase-label").textContent = "QUESTION TIME";
   $("round-badge").textContent = `${currentPlayer.name.toUpperCase()}'S TURN`;
   $("round-title").textContent = "Here's your challenge.";
@@ -329,7 +385,6 @@ $("reset-game").addEventListener("click", () => {
   currentPlayer = undefined;
   roundState = "setup";
   $("player-list").replaceChildren();
-  $("player-count").textContent = "0 / 0";
   show("empty-players", true);
   show("play", false);
   show("setup", true);

@@ -15,8 +15,8 @@ test("shuffle returns a permutation without mutating its input", () => {
 
 test("deck rotates categories and draws every card before reshuffling", () => {
   const deck = makeDeck(questions, () => 0);
-  const cards = Array.from({ length: 45 }, () => deck.draw());
-  assert.equal(new Set(cards).size, 45);
+  const cards = Array.from({ length: 105 }, () => deck.draw());
+  assert.equal(new Set(cards).size, 105);
   for (let i = 0; i < cards.length; i += 3) {
     assert.equal(new Set(cards.slice(i, i + 3).map(card => card.type)).size, 3);
   }
@@ -32,10 +32,10 @@ test("deck handles categories of unequal sizes without repeating early", () => {
 });
 
 test("the built-in deck has three complete and unique categories", () => {
-  assert.equal(questions.length, 45);
+  assert.equal(questions.length, 105);
   assert.equal(new Set(questions.map(q => q.question)).size, questions.length);
   for (const type of ["Pick Three", "Multiple Choice", "Fill in the Blank"]) {
-    assert.equal(questions.filter(q => q.type === type).length, 15);
+    assert.equal(questions.filter(q => q.type === type).length, 35);
   }
   for (const question of questions) {
     assert.ok(question.question && question.answer);
